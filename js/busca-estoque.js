@@ -40,7 +40,7 @@ async function telaEstoque() {
   const fora = todosFora.filter(e => !filtroLocal || (e.local_armazenamento || '(local não informado)') === filtroLocal);
   const porTipo = S.ref.tipos.map(t => [t, fora.filter(e => e.tipo_codigo === t.codigo)]).filter(([,l]) => l.length);
   return moldura('estoque', `
-    <div class="linha"><h1>Estoque e peças fora de posição</h1><span class="esp"></span>${admin() ? '<button class="bt" data-importar-massa>Importar em massa</button>' : ''}${pode() ? '<button class="bt pri" data-receber>+ Receber peça</button>' : ''}</div>
+    <div class="linha"><h1>Estoque e peças fora de posição</h1><span class="esp"></span>${admin() ? '<button class="bt" data-importar-massa>Importar em massa</button><a class="bt" href="#/importar">📥 Importar planilha</a>' : ''}${pode() ? '<button class="bt pri" data-receber>+ Receber peça</button>' : ''}</div>
     <div class="sub">Peças recebidas e ainda não instaladas, retiradas ou em manutenção.</div>
     <div class="chips"><a class="chip ${!filtroLocal ? 'on' : ''}" href="#/estoque">Todos os locais (${todosFora.length})</a>${Object.entries(porLocal).sort().map(([k, n]) =>
       `<a class="chip ${filtroLocal === k ? 'on' : ''}" href="#/estoque?local=${encodeURIComponent(k)}">📍 ${esc(k)} (${n})</a>`).join('')}</div>

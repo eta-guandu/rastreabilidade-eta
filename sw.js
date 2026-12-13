@@ -6,7 +6,7 @@
    parte, em localStorage, pelo próprio app (veja js/dados.js). Este arquivo
    não decide nada sobre dados — só sobre o app conseguir abrir offline. */
 
-const CACHE = 'rastreio-shell-v11';
+const CACHE = 'rastreio-shell-v12';
 
 const ARQUIVOS = [
   './',
@@ -32,6 +32,7 @@ const ARQUIVOS = [
   './img/icon-192.png',
   './img/icon-512.png',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
+  'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
 ];
 
 self.addEventListener('install', ev => {

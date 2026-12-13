@@ -18,6 +18,7 @@ async function rotear() {
     if (!partes.length) html = await telaPainel();
     else if (partes[0] === 'mapa') html = await telaMapa();
     else if (partes[0] === 'raiox') html = await telaRaioX();
+    else if (partes[0] === 'importar') html = await telaImportar();
     else if (partes[0] === 'g') html = await telaGaleria(decodeURIComponent(partes[1] || 'A'));
     else if (partes[0] === 'f') html = await telaFiltro(decodeURIComponent(partes[1]), partes[2]);
     else if (partes[0] === 'e') html = await telaEquip(partes[1]);
@@ -44,10 +45,12 @@ async function rotear() {
 }
 
 document.addEventListener('click', async ev => {
-  const t = ev.target.closest('[data-ir],[data-registrar],[data-acao],[data-chip],[data-receber],[data-senha],[data-sair],[data-pdf],[data-csv],[data-assin-padrao],[data-nome],[data-oc-foto],[data-oc-encerrar],[data-oc-data],[data-backup],[data-novo-tipo],[data-novo-modelo],[data-conferir],[data-importar-massa],[data-doc-chip],[data-doc-marcar],[data-doc-cobranca],[data-doc-nota]');
+  const t = ev.target.closest('[data-ir],[data-registrar],[data-acao],[data-chip],[data-receber],[data-senha],[data-sair],[data-pdf],[data-csv],[data-assin-padrao],[data-nome],[data-oc-foto],[data-oc-encerrar],[data-oc-data],[data-backup],[data-novo-tipo],[data-novo-modelo],[data-conferir],[data-importar-massa],[data-doc-chip],[data-doc-marcar],[data-doc-cobranca],[data-doc-nota],[data-export-indicadores],[data-imp-cancelar],[data-imp-aplicar]');
   if (!t) return;
   if ('pdf' in t.dataset) return window.print();
   if ('exportIndicadores' in t.dataset) return exportarIndicadoresPNG();
+  if ('impCancelar' in t.dataset) { IMP = null; return rotear(); }
+  if ('impAplicar' in t.dataset) { if (!confirm('Aplicar as alterações selecionadas?')) return; return aplicarImportacao(); }
   if ('importarMassa' in t.dataset) return abrirImportacaoMassa();
   if (t.dataset.ocFoto) { ev.preventDefault(); return abrirAnexar(equipAtual, t.dataset.ocFoto); }
   if (t.dataset.ocData) { ev.preventDefault(); return abrirDataOcorrencia((S.ocsAtual || []).find(o => o.id === t.dataset.ocData)); }
@@ -120,6 +123,24 @@ document.addEventListener('toggle', ev => { if (ev.target.classList?.contains('a
 document.addEventListener('change', async ev => {
   const obraSel = ev.target.closest('[data-obra-sel]');
   if (obraSel) { trocarObra(obraSel.value); return; }
+  if ('impArquivo' in ev.target.dataset) {
+    const arquivo = ev.target.files[0]; if (!arquivo) return;
+    try {
+      const { linhas } = await processarArquivoImportacao(arquivo);
+      IMP = { linhas, nomeArquivo: arquivo.name, tipoPadrao: '', fabPadrao: '', statusMapa: {}, selecionados: new Set() };
+      const calc = calcularAcoesImportacao();
+      calc.forEach((l, i) => { if (l.acao === 'novo' || l.acao === 'diverge') IMP.selecionados.add(i); });
+    } catch (e) { toast(msgErro(e), 6000); }
+    return rotear();
+  }
+  if ('impTipoPadrao' in ev.target.dataset) { IMP.tipoPadrao = ev.target.value; return rotear(); }
+  if ('impFabPadrao' in ev.target.dataset) { IMP.fabPadrao = ev.target.value; return rotear(); }
+  if (ev.target.dataset.impStatusMapa !== undefined) { IMP.statusMapa[ev.target.dataset.impStatusMapa] = ev.target.value || null; return rotear(); }
+  if (ev.target.dataset.impCheck !== undefined) {
+    const i = Number(ev.target.dataset.impCheck);
+    ev.target.checked ? IMP.selecionados.add(i) : IMP.selecionados.delete(i);
+    return rotear();
+  }
   if ('docCheck' in ev.target.dataset) { ev.target.checked ? selecaoDoc.add(ev.target.value) : selecaoDoc.delete(ev.target.value); return rotear(); }
   if ('docSelTodos' in ev.target.dataset) {
     const caixas = [...document.querySelectorAll('[data-doc-check]')];

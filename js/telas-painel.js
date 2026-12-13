@@ -153,7 +153,11 @@ async function telaPainel() {
       encerradas: ocs.filter(o => (o.encerrada_em || '').slice(0, 7) === m.chave).length,
     }));
     colunasOcorrencias = colunasMes(porMes);
-  } catch (e) { /* sem conexão ou falha pontual: gráfico simplesmente não aparece */ }
+    S.indicadores = { obra: S.obraAtual?.nome, segVisaoGeral, segDoc, galeriasResumo, porMes };
+  } catch (e) {
+    // sem conexão ou falha pontual: gráfico de ocorrências não aparece, mas o resto segue
+    S.indicadores = { obra: S.obraAtual?.nome, segVisaoGeral, segDoc, galeriasResumo, porMes: null };
+  }
 
   return moldura('painel', `
     <h1>Painel</h1><div class="sub">${pos.length} posições · ${r.inst} de ${r.prev} peças instaladas (${r.pct}%)</div>
@@ -177,7 +181,9 @@ async function telaPainel() {
           <div class="lista">${defeitoPorGaleria[g].map(linhaEquip).join('')}</div>
         </details>`).join('')}` : ''}
     </div>
-    <div class="linha"><h2>Indicadores</h2><span class="esp"></span>${pode() ? '<a class="bt peq" href="#/raiox">🩺 Raio-X de integridade</a>' : ''}</div>
+    <div class="linha"><h2>Indicadores</h2><span class="esp"></span>
+      <button class="bt peq" data-export-indicadores title="Gera uma imagem com os 4 gráficos, pronta pra mandar no WhatsApp">📷 Exportar indicadores</button>
+      ${pode() ? '<a class="bt peq" href="#/raiox">🩺 Raio-X de integridade</a>' : ''}</div>
     <div class="grafico-grid">
       <div class="grafico-card"><h3>Visão geral</h3>${donut(segVisaoGeral, 'peças')}</div>
       <div class="grafico-card"><h3>Documentação técnica (FD/Databook)</h3>${donut(segDoc, 'peças')}</div>

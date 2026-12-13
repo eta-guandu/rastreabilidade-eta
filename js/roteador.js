@@ -47,6 +47,7 @@ document.addEventListener('click', async ev => {
   const t = ev.target.closest('[data-ir],[data-registrar],[data-acao],[data-chip],[data-receber],[data-senha],[data-sair],[data-pdf],[data-csv],[data-assin-padrao],[data-nome],[data-oc-foto],[data-oc-encerrar],[data-oc-data],[data-backup],[data-novo-tipo],[data-novo-modelo],[data-conferir],[data-importar-massa],[data-doc-chip],[data-doc-marcar],[data-doc-cobranca],[data-doc-nota]');
   if (!t) return;
   if ('pdf' in t.dataset) return window.print();
+  if ('exportIndicadores' in t.dataset) return exportarIndicadoresPNG();
   if ('importarMassa' in t.dataset) return abrirImportacaoMassa();
   if (t.dataset.ocFoto) { ev.preventDefault(); return abrirAnexar(equipAtual, t.dataset.ocFoto); }
   if (t.dataset.ocData) { ev.preventDefault(); return abrirDataOcorrencia((S.ocsAtual || []).find(o => o.id === t.dataset.ocData)); }

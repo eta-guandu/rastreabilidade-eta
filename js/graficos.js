@@ -127,13 +127,18 @@ async function exportarIndicadoresPNG() {
   ctx.fillStyle = '#0f172a'; ctx.font = 'bold 22px sans-serif'; ctx.fillText('Indicadores' + (d.obra ? ' — ' + d.obra : ''), 28, 40);
   ctx.fillStyle = '#64748b'; ctx.font = '12px sans-serif'; ctx.fillText('Emitido em ' + new Date().toLocaleString('pt-BR'), 28, 60);
   let y = 95;
-  const cardW = (W - 28 * 3) / 2;
-  [{ x: 28, titulo: 'Visão geral', seg: d.segVisaoGeral }, { x: 28 + cardW + 28, titulo: 'Documentação técnica (FD/Databook)', seg: d.segDoc }]
-    .forEach(c => {
-      ctx.fillStyle = '#ffffff'; arredondado(ctx, c.x, y, cardW, 260, 10); ctx.fill();
-      ctx.fillStyle = '#334155'; ctx.font = 'bold 13px sans-serif'; ctx.fillText(c.titulo, c.x + 16, y + 26);
-      desenharDonutCanvas(ctx, c.x + 80, y + 150, 60, c.seg, c.x + 170, y + 100);
-    });
+  const cartoes = [
+    { titulo: 'Visão geral', seg: d.segVisaoGeral },
+    { titulo: 'FD (atuador/redutor)', seg: d.segDocFD },
+    { titulo: 'Databook (válvula)', seg: d.segDocDatabook },
+  ];
+  const cardW = (W - 28 * (cartoes.length + 1)) / cartoes.length;
+  cartoes.forEach((c, i) => {
+    const x = 28 + i * (cardW + 28);
+    ctx.fillStyle = '#ffffff'; arredondado(ctx, x, y, cardW, 260, 10); ctx.fill();
+    ctx.fillStyle = '#334155'; ctx.font = 'bold 13px sans-serif'; ctx.fillText(c.titulo, x + 16, y + 26);
+    desenharDonutCanvas(ctx, x + cardW * 0.32, y + 150, 50, c.seg, x + cardW * 0.32 + 70, y + 100);
+  });
   y += 260 + 20;
   ctx.fillStyle = '#ffffff'; arredondado(ctx, 28, y, W - 56, barrasH, 10); ctx.fill();
   ctx.fillStyle = '#334155'; ctx.font = 'bold 13px sans-serif'; ctx.fillText('Progresso por galeria', 44, y + 26);

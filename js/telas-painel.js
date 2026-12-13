@@ -126,13 +126,18 @@ async function telaPainel() {
   ];
   const segVisaoGeral = BALDES_STATUS.map(b => ({ nome: b.nome, cor: b.cor, n: eq.filter(e => b.codigos.includes(e.status_codigo)).length }));
 
-  // Documentação técnica: só peças que exigem FD/Databook.
-  const docElegiveis = eq.filter(e => DOC_TECNICO_POR_TIPO[e.tipo_codigo]);
-  const segDoc = [
-    { nome: 'Recebido', cor: 'var(--ok)', n: docElegiveis.filter(e => e.doc_tecnico_status === 'recebido').length },
-    { nome: 'Parcial', cor: 'var(--warn)', n: docElegiveis.filter(e => e.doc_tecnico_status === 'parcial').length },
-    { nome: 'Pendente', cor: 'var(--bad)', n: docElegiveis.filter(e => (e.doc_tecnico_status || 'pendente') === 'pendente').length },
-  ];
+  // Documentação técnica: separado por tipo de documento (FD = atuador/redutor, Databook = válvula),
+  // pra não misturar os dois num total só e dar pra ver qual dos dois está atrasado.
+  const segPorDoc = (docTipo) => {
+    const elegiveis = eq.filter(e => DOC_TECNICO_POR_TIPO[e.tipo_codigo] === docTipo);
+    return [
+      { nome: 'Recebido', cor: 'var(--ok)', n: elegiveis.filter(e => e.doc_tecnico_status === 'recebido').length },
+      { nome: 'Parcial', cor: 'var(--warn)', n: elegiveis.filter(e => e.doc_tecnico_status === 'parcial').length },
+      { nome: 'Pendente', cor: 'var(--bad)', n: elegiveis.filter(e => (e.doc_tecnico_status || 'pendente') === 'pendente').length },
+    ];
+  };
+  const segDocFD = segPorDoc('FD');
+  const segDocDatabook = segPorDoc('DATABOOK');
 
   // Progresso por galeria, em barras (mesmo cálculo do bloco "Galerias" abaixo).
   const galeriasResumo = galerias.map(g => ({ g, r: resumoPos(pos.filter(p => p.galeria === g)) }));
@@ -153,10 +158,10 @@ async function telaPainel() {
       encerradas: ocs.filter(o => (o.encerrada_em || '').slice(0, 7) === m.chave).length,
     }));
     colunasOcorrencias = colunasMes(porMes);
-    S.indicadores = { obra: S.obraAtual?.nome, segVisaoGeral, segDoc, galeriasResumo, porMes };
+    S.indicadores = { obra: S.obraAtual?.nome, segVisaoGeral, segDocFD, segDocDatabook, galeriasResumo, porMes };
   } catch (e) {
     // sem conexão ou falha pontual: gráfico de ocorrências não aparece, mas o resto segue
-    S.indicadores = { obra: S.obraAtual?.nome, segVisaoGeral, segDoc, galeriasResumo, porMes: null };
+    S.indicadores = { obra: S.obraAtual?.nome, segVisaoGeral, segDocFD, segDocDatabook, galeriasResumo, porMes: null };
   }
 
   return moldura('painel', `
@@ -182,11 +187,12 @@ async function telaPainel() {
         </details>`).join('')}` : ''}
     </div>
     <div class="linha"><h2>Indicadores</h2><span class="esp"></span>
-      <button class="bt peq" data-export-indicadores title="Gera uma imagem com os 4 gráficos, pronta pra mandar no WhatsApp">📷 Exportar indicadores</button>
+      <button class="bt peq" data-export-indicadores title="Gera uma imagem com os gráficos, pronta pra mandar no WhatsApp">📷 Exportar indicadores</button>
       ${pode() ? '<a class="bt peq" href="#/raiox">🩺 Raio-X de integridade</a>' : ''}</div>
     <div class="grafico-grid">
       <div class="grafico-card"><h3>Visão geral</h3>${donut(segVisaoGeral, 'peças')}</div>
-      <div class="grafico-card"><h3>Documentação técnica (FD/Databook)</h3>${donut(segDoc, 'peças')}</div>
+      <div class="grafico-card"><h3>FD (atuador/redutor)</h3>${donut(segDocFD, 'peças')}</div>
+      <div class="grafico-card"><h3>Databook (válvula)</h3>${donut(segDocDatabook, 'peças')}</div>
       <div class="grafico-card"><h3>Progresso por galeria</h3>${barrasGalerias}</div>
       ${colunasOcorrencias ? `<div class="grafico-card"><h3>Ocorrências nos últimos 6 meses</h3>${colunasOcorrencias}</div>` : ''}
     </div>

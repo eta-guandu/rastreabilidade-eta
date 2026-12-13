@@ -29,53 +29,24 @@ async function telaFiltro(g, n) {
   const i = nums.indexOf(Number(n));
   const ant = nums[i - 1], prox = nums[i + 1];
   const ordenadas = pf.slice().sort((a,b) => (a.item ?? 99) - (b.item ?? 99));
-  definirFolha('paisagem');
+  definirFolha('retrato');
   return moldura('filtros', `
     <div class="nao-imprimir">
       <div class="trilha"><a href="#/">Painel</a> › <a href="#/g/${esc(g)}">Galeria ${esc(g)}</a> › ${esc(pf[0].filtro)}</div>
       <div class="linha"><h1>Galeria ${esc(g)} · ${esc(pf[0].filtro)}</h1><span class="esp"></span>
         ${pode() ? `<button class="bt peq" data-conferir="${esc(g)}|${esc(n)}" title="Corrigir os SNs do filtro de uma vez, conferindo com a folha de campo">✓ Conferir com a folha</button>` : ''}
-        <button class="bt peq" data-pdf title="Gera uma folha impressa com as peças deste filtro, pra levar no campo ou arquivar">🖨 Gerar PDF</button>
+        <button class="bt peq" data-pdf title="Gera um PDF desta mesma tela, pra levar no campo ou arquivar">🖨 Gerar PDF</button>
         ${ant ? `<a class="bt peq" href="#/f/${esc(g)}/${ant}">‹ ${esc(g)}${String(ant).padStart(2,'0')}</a>` : ''}
         ${prox ? `<a class="bt peq" href="#/f/${esc(g)}/${prox}">${esc(g)}${String(prox).padStart(2,'0')} ›</a>` : ''}</div>
       <div class="sub">${rf.inst} de ${rf.prev} peças instaladas (${rf.pct}%)${rf.semSn ? ` · <span class="tg warn">${rf.semSn} sem SN</span>` : ''}</div>
       ${barra(rf.pct)}
-      <div class="posicoes" style="margin-top:14px">${ordenadas.map(cardPosicao).join('')}</div>
     </div>
     <div class="so-impressao rel-cab">
-      <div><h1>Folha de conferência — Galeria ${esc(g)} · ${esc(pf[0].filtro)}</h1>
+      <div><h1>Galeria ${esc(g)} · ${esc(pf[0].filtro)}</h1>
         <div class="sub">${esc(S.obraAtual?.nome || '')} · ${rf.inst} de ${rf.prev} peças instaladas (${rf.pct}%)</div></div>
       <div class="meta">Emitido em ${fmtDH(new Date().toISOString())}<br>por ${esc(emitidoPor())}</div>
     </div>
-    <div class="so-impressao rel-wrap">${tabelaFolhaFiltro(ordenadas)}</div>`);
-}
-
-/* ---------- folha impressa do filtro (PDF via impressão) ---------- */
-function tabelaFolhaFiltro(pf) {
-  const linhas = [];
-  pf.forEach(p => {
-    const tipos = p.tipos_previstos.slice().sort((a,b) => TIPOS_ORDEM.indexOf(a) - TIPOS_ORDEM.indexOf(b));
-    tipos.forEach((t, idx) => {
-      const k = t.toLowerCase();
-      const instalado = !!p[k + '_id'];
-      linhas.push({
-        p, t, primeira: idx === 0, nLinhas: tipos.length,
-        sn: instalado ? (p[k + '_sn'] || 'SN pendente') : 'não instalado',
-        fab: instalado ? [p[k + '_fabricante'], p[k + '_tag']].filter(Boolean).map(esc).join(' · ') : '—',
-        status: instalado ? (stInfo(p[k + '_status'])?.nome || '') : '',
-      });
-    });
-  });
-  return `<table class="rel"><thead><tr>
-      <th>Item</th><th>Posição</th><th>Tipo</th><th>SN no sistema</th><th>Fabricante · TAG</th><th>Status</th><th>Conferido no campo</th>
-    </tr></thead><tbody>${linhas.map(l => `<tr>
-      <td>${l.primeira ? esc(l.p.item ?? '•') : ''}</td>
-      <td>${l.primeira ? `<span class="sn">${esc(l.p.tag_local)}</span><span class="s">${esc(l.p.descricao)}</span>` : ''}</td>
-      <td>${esc(tipoNome(l.t))}</td>
-      <td class="sn">${esc(l.sn)}</td>
-      <td>${l.fab}</td>
-      <td>${esc(l.status)}</td>
-      <td></td></tr>`).join('')}</tbody></table>`;
+    <div class="posicoes" style="margin-top:14px">${ordenadas.map(cardPosicao).join('')}</div>`);
 }
 
 function cardPosicao(p) {

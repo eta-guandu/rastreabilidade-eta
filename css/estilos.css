@@ -242,6 +242,13 @@ body.retrato .assin{grid-template-columns:repeat(min(var(--n,3),2),1fr);row-gap:
   body.retrato table.rel .s.sit{font-size:8.5px}
   body.retrato .rel-kpis{grid-template-columns:repeat(4,1fr)}
   body.retrato .rel-cab h1{font-size:15px}
+  /* folha de conferência por filtro (cards de posição) */
+  .posicoes{display:grid!important;grid-template-columns:repeat(2,1fr)!important;gap:8px}
+  .pos{break-inside:avoid;border:1px solid #cbd5e1!important}
+  .pos .rod button,.pos .rod .bt{display:none!important}
+  .item,.tg,.st,.pos.incompleta,.pos.completa,.pos.alerta{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .peca{padding:6px 10px 6px 9px}
+  .peca .sn{font-size:13px}
 }
 /* login */
 .login{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(160deg,#0f172a,#1e3a8a)}

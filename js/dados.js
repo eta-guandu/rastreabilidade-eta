@@ -111,12 +111,15 @@ function ocsDaObra(ocs) { const g = galeriasDaObra(); return (ocs || []).filter(
 
 /* ---------- cálculos ---------- */
 function resumoPos(lista) {
-  let prev = 0, inst = 0, defeito = 0, semSn = 0;
+  let prev = 0, inst = 0, defeito = 0, semSn = 0, docPend = 0;
   for (const p of lista) {
     prev += p.tipos_previstos.length; inst += p.tipos_previstos.length - p.tipos_pendentes.length;
-    for (const k of ['valvula','atuador','redutor']) if (DEFEITO.includes(p[k + '_status'])) defeito++;
+    for (const k of ['valvula','atuador','redutor']) {
+      if (DEFEITO.includes(p[k + '_status'])) defeito++;
+      if (p[k + '_id'] && DOC_TECNICO_POR_TIPO[k.toUpperCase()] && (p[k + '_doc'] || 'pendente') !== 'recebido') docPend++;
+    }
     semSn += Number(p.pecas_sem_sn || 0);
   }
-  return { prev, inst, defeito, semSn, pct: prev ? Math.round(inst * 100 / prev) : 0 };
+  return { prev, inst, defeito, semSn, docPend, pct: prev ? Math.round(inst * 100 / prev) : 0 };
 }
 const barra = pct => `<div class="barra"><i style="width:${pct}%"></i></div>`;

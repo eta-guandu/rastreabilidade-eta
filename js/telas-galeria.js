@@ -38,12 +38,12 @@ async function telaFiltro(g, n) {
         <button class="bt peq" data-pdf title="Gera um PDF desta mesma tela, pra levar no campo ou arquivar">🖨 Gerar PDF</button>
         ${ant ? `<a class="bt peq" href="#/f/${esc(g)}/${ant}">‹ ${esc(g)}${String(ant).padStart(2,'0')}</a>` : ''}
         ${prox ? `<a class="bt peq" href="#/f/${esc(g)}/${prox}">${esc(g)}${String(prox).padStart(2,'0')} ›</a>` : ''}</div>
-      <div class="sub">${rf.inst} de ${rf.prev} peças instaladas (${rf.pct}%)${rf.semSn ? ` · <span class="tg warn">${rf.semSn} sem SN</span>` : ''}</div>
+      <div class="sub">${rf.inst} de ${rf.prev} peças instaladas (${rf.pct}%)${rf.semSn ? ` · <span class="tg warn">${rf.semSn} sem SN</span>` : ''}${rf.docPend ? ` · <span class="tg bad">${rf.docPend} sem doc. técnica (FD/Databook)</span>` : ''}</div>
       ${barra(rf.pct)}
     </div>
     <div class="so-impressao rel-cab">
       <div><h1>Galeria ${esc(g)} · ${esc(pf[0].filtro)}</h1>
-        <div class="sub">${esc(S.obraAtual?.nome || '')} · ${rf.inst} de ${rf.prev} peças instaladas (${rf.pct}%)</div></div>
+        <div class="sub">${esc(S.obraAtual?.nome || '')} · ${rf.inst} de ${rf.prev} peças instaladas (${rf.pct}%)${rf.docPend ? ` · ${rf.docPend} sem doc. técnica` : ''}</div></div>
       <div class="meta">Emitido em ${fmtDH(new Date().toISOString())}<br>por ${esc(emitidoPor())}</div>
     </div>
     <div class="posicoes" style="margin-top:14px">${ordenadas.map(cardPosicao).join('')}</div>`);
@@ -57,9 +57,13 @@ function cardPosicao(p) {
     if (!p[k + '_id']) return `<div class="peca vazia" style="--tc:${cor}"><span class="tp"><span class="tipo-ico">${ico}</span>${esc(tipoNome(t))}</span><span class="falta">não instalado</span></div>`;
     const sn = p[k + '_sn'];
     const dadosExtra = [p[k + '_fabricante'], p[k + '_tag']].filter(Boolean).map(esc).join(' · ');
+    const docTipo = DOC_TECNICO_POR_TIPO[t];
+    const docStatus = docTipo ? (p[k + '_doc'] || 'pendente') : null;
+    const docBadge = docStatus && docStatus !== 'recebido'
+      ? `<span class="tg ${TAG_STATUS_DOC[docStatus]}" title="${esc(DOC_TECNICO_NOME[docTipo])}: ${esc(ROTULO_STATUS_DOC[docStatus])}">${esc(DOC_TECNICO_NOME[docTipo])}: ${esc(ROTULO_STATUS_DOC[docStatus])}</span>` : '';
     return `<div class="peca" data-ir="#/e/${p[k + '_id']}" role="link" tabindex="0" style="--tc:${cor}">
       <span class="tp"><span class="tipo-ico">${ico}</span>${esc(tipoNome(t))}</span>
-      <span class="lin"><span class="sn">${sn ? esc(sn) : '<span class="tg warn">SN pendente</span>'}</span>${pill(p[k + '_status'])}</span>
+      <span class="lin"><span class="sn">${sn ? esc(sn) : '<span class="tg warn">SN pendente</span>'}</span>${pill(p[k + '_status'])}${docBadge}</span>
       <span class="tp"></span><span class="det">${dadosExtra}${p[k + '_modelo'] ? ' · ' + esc(p[k + '_modelo']) : ''}</span></div>`;
   }).join('');
   const faltam = p.tipos_pendentes.map(tipoNome).join(', ');

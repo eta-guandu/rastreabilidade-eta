@@ -114,6 +114,47 @@ async function telaPainel() {
   const defeitoPorGaleria = {};
   defeito.forEach(e => { const g = e.galeria || 'Com defeito, sem posição'; (defeitoPorGaleria[g] ||= []).push(e); });
   const gruposDefeito = Object.keys(defeitoPorGaleria).sort();
+
+  /* ---------- dados dos gráficos ---------- */
+  // Visão geral: todos os equipamentos desta obra, agrupados por status num punhado de categorias.
+  const BALDES_STATUS = [
+    { nome: 'Em operação', cor: 'var(--ok)', codigos: ['EM_OPERACAO'] },
+    { nome: 'Instalado, não comissionado', cor: 'var(--acc)', codigos: ['INSTALADO_NAO_COMISSIONADO'] },
+    { nome: 'Em estoque', cor: 'var(--ink3)', codigos: ['EM_ESTOQUE'] },
+    { nome: 'Com defeito / manutenção', cor: 'var(--bad)', codigos: ['COM_DEFEITO', 'AGUARDANDO_MANUTENCAO', 'EM_MANUTENCAO'] },
+    { nome: 'Baixado / retirado / substituído', cor: 'var(--ink2)', codigos: ['BAIXADO', 'RETIRADO', 'SUBSTITUIDO'] },
+  ];
+  const segVisaoGeral = BALDES_STATUS.map(b => ({ nome: b.nome, cor: b.cor, n: eq.filter(e => b.codigos.includes(e.status_codigo)).length }));
+
+  // Documentação técnica: só peças que exigem FD/Databook.
+  const docElegiveis = eq.filter(e => DOC_TECNICO_POR_TIPO[e.tipo_codigo]);
+  const segDoc = [
+    { nome: 'Recebido', cor: 'var(--ok)', n: docElegiveis.filter(e => e.doc_tecnico_status === 'recebido').length },
+    { nome: 'Parcial', cor: 'var(--warn)', n: docElegiveis.filter(e => e.doc_tecnico_status === 'parcial').length },
+    { nome: 'Pendente', cor: 'var(--bad)', n: docElegiveis.filter(e => (e.doc_tecnico_status || 'pendente') === 'pendente').length },
+  ];
+
+  // Progresso por galeria, em barras (mesmo cálculo do bloco "Galerias" abaixo).
+  const galeriasResumo = galerias.map(g => ({ g, r: resumoPos(pos.filter(p => p.galeria === g)) }));
+  const barrasGalerias = barrasHoriz(galeriasResumo.map(x => ({
+    rotulo: `Galeria ${x.g}`, pct: x.r.pct, href: `#/g/${encodeURIComponent(x.g)}`,
+    cor: x.r.defeito ? 'var(--bad)' : (x.r.pct === 100 ? 'var(--ok)' : 'var(--warn)'),
+    detalhe: `${x.r.inst} de ${x.r.prev} peças${x.r.defeito ? ` · ${x.r.defeito} com defeito` : ''}`,
+  })));
+
+  // Ocorrências nos últimos 6 meses (abertas pela data do fato, encerradas pela data de encerramento).
+  let colunasOcorrencias = '';
+  try {
+    const ocs = ocsDaObra(await carregarOcorrenciasResumo());
+    const meses = ultimosMeses(6);
+    const porMes = meses.map(m => ({
+      rotulo: m.rotulo,
+      abertas: ocs.filter(o => (o.data_ocorrencia || '').slice(0, 7) === m.chave).length,
+      encerradas: ocs.filter(o => (o.encerrada_em || '').slice(0, 7) === m.chave).length,
+    }));
+    colunasOcorrencias = colunasMes(porMes);
+  } catch (e) { /* sem conexão ou falha pontual: gráfico simplesmente não aparece */ }
+
   return moldura('painel', `
     <h1>Painel</h1><div class="sub">${pos.length} posições · ${r.inst} de ${r.prev} peças instaladas (${r.pct}%)</div>
     <h2>Instalação</h2>
@@ -135,6 +176,13 @@ async function telaPainel() {
           <summary class="nivel"><span class="seta">▸</span>${g === 'Com defeito, sem posição' ? g : 'Galeria ' + esc(g)} · ${defeitoPorGaleria[g].length} peça(s)</summary>
           <div class="lista">${defeitoPorGaleria[g].map(linhaEquip).join('')}</div>
         </details>`).join('')}` : ''}
+    </div>
+    <h2>Indicadores</h2>
+    <div class="grafico-grid">
+      <div class="grafico-card"><h3>Visão geral</h3>${donut(segVisaoGeral, 'peças')}</div>
+      <div class="grafico-card"><h3>Documentação técnica (FD/Databook)</h3>${donut(segDoc, 'peças')}</div>
+      <div class="grafico-card"><h3>Progresso por galeria</h3>${barrasGalerias}</div>
+      ${colunasOcorrencias ? `<div class="grafico-card"><h3>Ocorrências nos últimos 6 meses</h3>${colunasOcorrencias}</div>` : ''}
     </div>
     <div class="linha"><h2>Galerias</h2><span class="esp"></span><a class="bt peq" href="#/mapa">🗺️ Mapa da obra</a></div>
     <div class="grade">${galerias.map(g => {

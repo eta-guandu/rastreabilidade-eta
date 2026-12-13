@@ -97,6 +97,15 @@ async function carregarEquip(forcar) {
 }
 function invalidar() { S.posicoes = null; S.equip = null; }
 
+/* Resumo leve de ocorrências (só o necessário pro gráfico "por mês" do Painel).
+   Sem cache/offline de propósito: é só um gráfico, se não der certo (sem
+   conexão, por exemplo) o Painel segue normal sem ele. */
+async function carregarOcorrenciasResumo() {
+  const { data, error } = await sb.from('vw_ocorrencias').select('galeria,data_ocorrencia,situacao,encerrada_em');
+  if (error) throw error;
+  return data || [];
+}
+
 /* ---------- recorte por obra ----------
    Peça instalada: a obra vem da posição onde está (galeria). Peça em
    estoque: tem uma obra "dona" própria (obra_estoque, centro de custo de

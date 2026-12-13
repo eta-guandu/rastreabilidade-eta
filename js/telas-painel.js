@@ -177,7 +177,7 @@ async function telaPainel() {
           <div class="lista">${defeitoPorGaleria[g].map(linhaEquip).join('')}</div>
         </details>`).join('')}` : ''}
     </div>
-    <h2>Indicadores</h2>
+    <div class="linha"><h2>Indicadores</h2><span class="esp"></span>${pode() ? '<a class="bt peq" href="#/raiox">🩺 Raio-X de integridade</a>' : ''}</div>
     <div class="grafico-grid">
       <div class="grafico-card"><h3>Visão geral</h3>${donut(segVisaoGeral, 'peças')}</div>
       <div class="grafico-card"><h3>Documentação técnica (FD/Databook)</h3>${donut(segDoc, 'peças')}</div>

@@ -17,6 +17,7 @@ async function rotear() {
     equipAtual = null;
     if (!partes.length) html = await telaPainel();
     else if (partes[0] === 'mapa') html = await telaMapa();
+    else if (partes[0] === 'raiox') html = await telaRaioX();
     else if (partes[0] === 'g') html = await telaGaleria(decodeURIComponent(partes[1] || 'A'));
     else if (partes[0] === 'f') html = await telaFiltro(decodeURIComponent(partes[1]), partes[2]);
     else if (partes[0] === 'e') html = await telaEquip(partes[1]);

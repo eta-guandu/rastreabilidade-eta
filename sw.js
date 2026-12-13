@@ -6,7 +6,7 @@
    parte, em localStorage, pelo próprio app (veja js/dados.js). Este arquivo
    não decide nada sobre dados — só sobre o app conseguir abrir offline. */
 
-const CACHE = 'rastreio-shell-v9';
+const CACHE = 'rastreio-shell-v10';
 
 const ARQUIVOS = [
   './',
@@ -25,6 +25,7 @@ const ARQUIVOS = [
   './js/ocorrencias.js',
   './js/busca-estoque.js',
   './js/documentacao.js',
+  './js/raiox.js',
   './js/relatorio.js',
   './js/conta.js',
   './js/roteador.js',

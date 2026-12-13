@@ -62,6 +62,29 @@ a.bloco:hover{border-color:var(--acc);box-shadow:0 1px 0 var(--acc)}
 .bloco .t{font-weight:700;font-size:18px}
 .bloco .m{font-size:12px;color:var(--ink2);margin-top:2px}
 .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+
+/* mapa da obra */
+.mapa-legenda{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--ink2);margin:10px 0 16px;align-items:center}
+.mapa-legenda span{display:inline-flex;align-items:center;gap:5px}
+.mapa-dot-leg{width:10px;height:10px;border-radius:3px;display:inline-block}
+.mapa-dot-leg.ok{background:var(--ok)} .mapa-dot-leg.warn{background:var(--warn)} .mapa-dot-leg.bad{background:var(--bad)} .mapa-dot-leg.vazio{background:var(--line)}
+.mapa-obra{display:flex;flex-direction:column;gap:18px}
+.mapa-galeria{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.mapa-galeria-cab{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.mapa-galeria-cab a{color:inherit;text-decoration:none;font-size:15px}
+.mapa-galeria-cab a:hover b{color:var(--acc)}
+.mapa-galeria-resumo{font-size:12px;color:var(--ink2)}
+.mapa-filtros{display:flex;gap:8px;flex-wrap:wrap}
+.mapa-tile{position:relative;width:60px;height:52px;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-decoration:none;font-weight:700;transition:transform .1s}
+.mapa-tile:hover{transform:translateY(-2px)}
+.mapa-tile .mapa-n{font-size:14px;line-height:1.1}
+.mapa-tile .mapa-pct{font-size:10px;font-weight:600;opacity:.9}
+.mapa-tile.ok{background:var(--ok)}
+.mapa-tile.warn{background:var(--warn)}
+.mapa-tile.bad{background:var(--bad)}
+.mapa-tile.vazio{background:var(--ink3);color:#fff}
+.mapa-tile .mapa-dot{position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:#fff;border:2px solid #7c2d12}
+.mapa-dot{width:8px;height:8px;border-radius:50%;background:#fff;border:2px solid #7c2d12;display:inline-block}
 .tg{font-size:11px;padding:2px 8px;border-radius:99px;background:#f1f5f9;color:var(--ink2);font-weight:600;white-space:nowrap;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:0}
 .tg.bad{background:#fee2e2;color:#b91c1c} .tg.warn{background:#fef3c7;color:#92400e} .tg.ok{background:#dcfce7;color:#166534} .tg.info{background:var(--acc2);color:#1e40af}
 /* cards de posição */

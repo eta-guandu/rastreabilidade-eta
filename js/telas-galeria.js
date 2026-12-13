@@ -1,5 +1,43 @@
 /* telas-galeria.js — Navegação Galeria -> Filtro -> Posições, conferência em lote e registro de peças. */
 
+/* ---------- mapa da obra (visão geral de todas as galerias/filtros) ---------- */
+async function telaMapa() {
+  const pos = await carregarPosicoes();
+  const galerias = [...new Set(pos.filter(p => p.galeria).map(p => p.galeria))].sort();
+  const rTudo = resumoPos(pos);
+  const blocos = galerias.map(g => {
+    const daGaleria = pos.filter(p => p.galeria === g);
+    const filtros = [...new Set(daGaleria.map(p => p.filtro_numero))].sort((a,b) => a - b);
+    const rg = resumoPos(daGaleria);
+    return `<div class="mapa-galeria">
+      <div class="mapa-galeria-cab"><a href="#/g/${esc(g)}"><b>Galeria ${esc(g)}</b></a>
+        <span class="mapa-galeria-resumo">${rg.inst}/${rg.prev} (${rg.pct}%)${rg.defeito ? ` · <span class="tg bad">${rg.defeito} defeito</span>` : ''}${rg.docPend ? ` · <span class="tg warn">${rg.docPend} sem doc</span>` : ''}</span></div>
+      <div class="mapa-filtros">${filtros.map(n => {
+        const pf = daGaleria.filter(p => p.filtro_numero === n);
+        const rf = resumoPos(pf);
+        const cls = rf.defeito ? 'bad' : (rf.pct === 100 ? 'ok' : (rf.inst ? 'warn' : 'vazio'));
+        const titulo = `${pf[0].filtro}: ${rf.inst} de ${rf.prev} peças (${rf.pct}%)${rf.defeito ? ` · ${rf.defeito} com defeito` : ''}${rf.semSn ? ` · ${rf.semSn} sem SN` : ''}${rf.docPend ? ` · ${rf.docPend} sem doc. técnica` : ''}`;
+        return `<a class="mapa-tile ${cls}" href="#/f/${esc(g)}/${n}" title="${esc(titulo)}">
+          <span class="mapa-n">${String(n).padStart(2,'0')}</span>
+          <span class="mapa-pct">${rf.pct}%</span>
+          ${rf.docPend ? '<span class="mapa-dot" title="Documentação técnica pendente"></span>' : ''}
+        </a>`;
+      }).join('')}</div>
+    </div>`;
+  }).join('');
+  return moldura('mapa', `
+    <h1>Mapa da obra</h1>
+    <div class="sub">${rTudo.inst} de ${rTudo.prev} peças instaladas no total (${rTudo.pct}%)${rTudo.defeito ? ` · <span class="tg bad">${rTudo.defeito} com defeito</span>` : ''}${rTudo.docPend ? ` · <span class="tg warn">${rTudo.docPend} sem doc. técnica</span>` : ''}</div>
+    <div class="mapa-legenda">
+      <span><i class="mapa-dot-leg ok"></i> Completo</span>
+      <span><i class="mapa-dot-leg warn"></i> Em andamento</span>
+      <span><i class="mapa-dot-leg bad"></i> Com defeito</span>
+      <span><i class="mapa-dot-leg vazio"></i> Sem peças ainda</span>
+      <span><i class="mapa-dot"></i> Doc. técnica pendente</span>
+    </div>
+    <div class="mapa-obra">${blocos || '<div class="vazio">Nenhuma galeria cadastrada.</div>'}</div>`);
+}
+
 /* ---------- galeria (12 filtros) ---------- */
 async function telaGaleria(g) {
   const pos = await carregarPosicoes();

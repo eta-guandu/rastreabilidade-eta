@@ -136,7 +136,7 @@ async function telaPainel() {
           <div class="lista">${defeitoPorGaleria[g].map(linhaEquip).join('')}</div>
         </details>`).join('')}` : ''}
     </div>
-    <h2>Galerias</h2>
+    <div class="linha"><h2>Galerias</h2><span class="esp"></span><a class="bt peq" href="#/mapa">🗺️ Mapa da obra</a></div>
     <div class="grade">${galerias.map(g => {
       const rg = resumoPos(pos.filter(p => p.galeria === g));
       return `<a class="bloco" href="#/g/${esc(g)}"><div class="t">Galeria ${esc(g)}</div>

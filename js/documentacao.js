@@ -147,14 +147,32 @@ async function marcarDocTecnico(ids, status, obs) {
 
 /* ---------- cobrança ---------- */
 function abrirCobranca(fabricante, docTipo, pendentes) {
-  const linhas = pendentes.map(e => `- ${e.tag_rastreio} · SN ${e.numero_serie || 'pendente'} · ${DOC_TECNICO_NOME[DOC_TECNICO_POR_TIPO[e.tipo_codigo]]}`).join('\n');
-  const texto = `Olá, ${fabricante}!\n\nSeguem as peças entregues cujo documento de qualidade ainda está pendente ou incompleto. Pode nos encaminhar o quanto antes?\n\n${linhas}\n\nObrigado!`;
+  const linhasPlano = pendentes.map(e => `- ${e.tag_rastreio} · SN ${e.numero_serie || 'pendente'} · ${DOC_TECNICO_NOME[DOC_TECNICO_POR_TIPO[e.tipo_codigo]]}`).join('\n');
+  const textoPlano = `Olá, ${fabricante}!\n\nSeguem as peças entregues cujo documento de qualidade ainda está pendente ou incompleto. Pode nos encaminhar o quanto antes?\n\n${linhasPlano}\n\nObrigado!`;
+  const td = 'padding:4px 10px;border:1px solid #ccc';
+  const linhasHtml = pendentes.map(e => `<tr><td style="${td}">${esc(e.tag_rastreio)}</td><td style="${td}">${esc(e.numero_serie || 'pendente')}</td><td style="${td}">${esc(DOC_TECNICO_NOME[DOC_TECNICO_POR_TIPO[e.tipo_codigo]])}</td></tr>`).join('');
+  const tabelaHtml = `<table style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:13px">
+    <tr style="background:#f1f5f9"><th style="${td};text-align:left">TAG</th><th style="${td};text-align:left">SN</th><th style="${td};text-align:left">Documento</th></tr>
+    ${linhasHtml}</table>`;
+  const textoHtml = `<p>Olá, ${esc(fabricante)}!</p><p>Seguem as peças entregues cujo documento de qualidade ainda está pendente ou incompleto. Pode nos encaminhar o quanto antes?</p>${tabelaHtml}<p>Obrigado!</p>`;
   modal(`Cobrança — ${fabricante}`, `
-    <div class="campo"><label>Texto pronto pra copiar e enviar</label><textarea rows="${Math.min(18, 8 + pendentes.length)}" readonly style="font-family:var(--mono);font-size:13px">${esc(texto)}</textarea></div>
-    <div class="dica">Copie e cole no e-mail ou WhatsApp do fabricante.</div>`,
-    'Copiar texto e registrar data', async () => {
-      try { await navigator.clipboard.writeText(texto); toast('Texto copiado.'); }
-      catch (e) { toast('Não deu pra copiar automaticamente — selecione o texto e copie manualmente.'); }
+    <div class="campo"><label>Prévia (é isso que vai ser colado no e-mail, em tabela)</label>
+      <div style="border:1px solid var(--borda,#ddd);border-radius:8px;padding:10px;max-height:420px;overflow:auto;background:#fff">${textoHtml}</div>
+    </div>
+    <div class="dica">O botão copia já formatado como tabela — cole direto no corpo do e-mail (Outlook, Gmail etc.). Em lugares que só aceitam texto puro (WhatsApp), sai como lista.</div>`,
+    'Copiar e registrar data', async () => {
+      let copiado = false, comTabela = false;
+      try {
+        if (navigator.clipboard?.write && window.ClipboardItem) {
+          await navigator.clipboard.write([new ClipboardItem({
+            'text/html': new Blob([textoHtml], { type:'text/html' }),
+            'text/plain': new Blob([textoPlano], { type:'text/plain' })
+          })]);
+          copiado = true; comTabela = true;
+        }
+      } catch (e) { /* cai no texto puro abaixo */ }
+      if (!copiado) { try { await navigator.clipboard.writeText(textoPlano); copiado = true; } catch (e) {} }
+      toast(copiado ? (comTabela ? 'Copiado com a tabela formatada.' : 'Texto copiado (sem formatação de tabela).') : 'Não deu pra copiar automaticamente — selecione o texto da prévia e copie manualmente.');
       await q(sb.from('doc_tecnico_notas').upsert({ fabricante, doc_tipo:docTipo, ultima_cobranca_em: hoje(), atualizado_em: new Date().toISOString() }, { onConflict:'fabricante,doc_tipo' }).select('id'));
       rotear();
       return false; // mantém o modal aberto

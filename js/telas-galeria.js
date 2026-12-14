@@ -11,13 +11,13 @@ async function telaMapa() {
     const rg = resumoPos(daGaleria);
     return `<div class="mapa-galeria">
       <div class="mapa-galeria-cab"><a href="#/g/${esc(g)}"><b>Galeria ${esc(g)}</b></a>
-        <span class="mapa-galeria-resumo">${rg.inst}/${rg.prev} (${rg.pct}%)${rg.defeito ? ` · <span class="tg bad">${rg.defeito} defeito</span>` : ''}${rg.docPend ? ` · <span class="tg warn">${rg.docPend} sem doc</span>` : ''}</span></div>
+        <span class="mapa-galeria-resumo">${rg.inst}/${rg.prev} (${rg.pct}%)${rg.defeito ? ` · <span class="tg bad">${rg.defeito} defeito</span>` : ''}${rg.docPend ? ` · <span class="tg warn">${rg.docPend} sem doc</span>` : ''}${rg.atrasados ? ` · <span class="tg bad">${rg.atrasados} atrasado(s)</span>` : ''}</span></div>
       <div class="mapa-filtros">${filtros.map(n => {
         const pf = daGaleria.filter(p => p.filtro_numero === n);
         const rf = resumoPos(pf);
         const cls = rf.defeito ? 'bad' : (rf.pct === 100 ? 'ok' : (rf.inst ? 'warn' : 'vazio'));
-        const titulo = `${pf[0].filtro}: ${rf.inst} de ${rf.prev} peças (${rf.pct}%)${rf.defeito ? ` · ${rf.defeito} com defeito` : ''}${rf.semSn ? ` · ${rf.semSn} sem SN` : ''}${rf.docPend ? ` · ${rf.docPend} sem doc. técnica` : ''}`;
-        return `<a class="mapa-tile ${cls}" href="#/f/${esc(g)}/${n}" title="${esc(titulo)}">
+        const titulo = `${pf[0].filtro}: ${rf.inst} de ${rf.prev} peças (${rf.pct}%)${rf.defeito ? ` · ${rf.defeito} com defeito` : ''}${rf.semSn ? ` · ${rf.semSn} sem SN` : ''}${rf.docPend ? ` · ${rf.docPend} sem doc. técnica` : ''}${rf.atrasado ? ' · ATRASADO frente à previsão' : ''}`;
+        return `<a class="mapa-tile ${cls}" href="#/f/${esc(g)}/${n}" title="${esc(titulo)}" style="${rf.atrasado ? 'outline:2px solid #dc2626;outline-offset:-2px' : ''}">
           <span class="mapa-n">${String(n).padStart(2,'0')}</span>
           <span class="mapa-pct">${rf.pct}%</span>
           ${rf.docPend ? '<span class="mapa-dot" title="Documentação técnica pendente"></span>' : ''}
@@ -53,7 +53,7 @@ async function telaGaleria(g) {
       const pf = daGaleria.filter(p => p.filtro_numero === n); const rf = resumoPos(pf);
       return `<a class="bloco" href="#/f/${esc(g)}/${n}"><div class="t">${esc(pf[0].filtro)}</div>
         <div class="m">${rf.inst} de ${rf.prev} peças</div>${barra(rf.pct)}
-        <div class="tags">${rf.pct === 100 ? '<span class="tg ok">completo</span>' : ''}${rf.defeito ? `<span class="tg bad">${rf.defeito} defeito</span>` : ''}${rf.semSn ? `<span class="tg warn">${rf.semSn} sem SN</span>` : ''}</div></a>`;
+        <div class="tags">${rf.pct === 100 ? '<span class="tg ok">completo</span>' : ''}${rf.defeito ? `<span class="tg bad">${rf.defeito} defeito</span>` : ''}${rf.semSn ? `<span class="tg warn">${rf.semSn} sem SN</span>` : ''}${rf.atrasado ? '<span class="tg bad">⚠ atrasado</span>' : ''}</div></a>`;
     }).join('') || '<div class="vazio">Nenhum filtro nesta galeria.</div>'}</div>`);
 }
 
@@ -78,6 +78,14 @@ async function telaFiltro(g, n) {
         ${prox ? `<a class="bt peq" href="#/f/${esc(g)}/${prox}">${esc(g)}${String(prox).padStart(2,'0')} ›</a>` : ''}</div>
       <div class="sub">${rf.inst} de ${rf.prev} peças instaladas (${rf.pct}%)${rf.semSn ? ` · <span class="tg warn">${rf.semSn} sem SN</span>` : ''}${rf.docPend ? ` · <span class="tg bad">${rf.docPend} sem doc. técnica (FD/Databook)</span>` : ''}</div>
       ${barra(rf.pct)}
+      <div class="linha" style="margin-top:8px;gap:8px">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink2)">Previsão de conclusão:
+          ${pode()
+            ? `<input type="date" data-filtro-previsao="${esc(pf[0].filtro_id || '')}" value="${esc(rf.previsao || '')}">`
+            : (rf.previsao ? esc(new Date(rf.previsao + 'T00:00').toLocaleDateString('pt-BR')) : '—')}
+        </label>
+        ${rf.pct === 100 ? '' : rf.atrasado ? '<span class="tg bad">⚠ Atrasado</span>' : (rf.previsao ? '<span class="tg ok">No prazo</span>' : '')}
+      </div>
     </div>
     <div class="so-impressao rel-cab">
       <div><h1>Galeria ${esc(g)} · ${esc(pf[0].filtro)}</h1>

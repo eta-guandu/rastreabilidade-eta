@@ -129,6 +129,29 @@ function resumoPos(lista) {
     }
     semSn += Number(p.pecas_sem_sn || 0);
   }
-  return { prev, inst, defeito, semSn, docPend, pct: prev ? Math.round(inst * 100 / prev) : 0 };
+  const pct = prev ? Math.round(inst * 100 / prev) : 0;
+
+  // Previsão de conclusão: compara a data prevista de cada filtro com o quanto já foi
+  // instalado dele. A lista pode ser de um filtro só (tela do filtro) ou de vários
+  // (galeria inteira / mapa da obra), por isso agrupa por filtro_numero antes de comparar.
+  const porFiltro = {};
+  for (const p of lista) {
+    if (p.filtro_numero == null) continue;
+    (porFiltro[p.filtro_numero] ||= { previsao: p.filtro_previsao, prev: 0, inst: 0 });
+    porFiltro[p.filtro_numero].prev += p.tipos_previstos.length;
+    porFiltro[p.filtro_numero].inst += p.tipos_previstos.length - p.tipos_pendentes.length;
+  }
+  const hoje = new Date().toISOString().slice(0, 10);
+  let atrasados = 0;
+  const grupos = Object.values(porFiltro);
+  for (const f of grupos) {
+    if (!f.previsao) continue;
+    const pctF = f.prev ? Math.round(f.inst * 100 / f.prev) : 0;
+    if (f.previsao < hoje && pctF < 100) atrasados++;
+  }
+  const previsao = grupos.length === 1 ? grupos[0].previsao : null;
+  const atrasado = grupos.length === 1 && !!previsao && previsao < hoje && pct < 100;
+
+  return { prev, inst, defeito, semSn, docPend, pct, previsao, atrasado, atrasados };
 }
 const barra = pct => `<div class="barra"><i style="width:${pct}%"></i></div>`;

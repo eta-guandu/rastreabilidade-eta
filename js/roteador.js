@@ -141,6 +141,12 @@ document.addEventListener('change', async ev => {
     ev.target.checked ? IMP.selecionados.add(i) : IMP.selecionados.delete(i);
     return rotear();
   }
+  if (ev.target.dataset.filtroPrevisao !== undefined) {
+    const id = ev.target.dataset.filtroPrevisao; if (!id) { toast('Filtro sem identificação, não deu pra salvar.'); return; }
+    try { await q(sb.from('filtros').update({ data_prevista_conclusao: ev.target.value || null }).eq('id', id).select('id').single()); S.posicoes = null; toast('Previsão de conclusão atualizada.'); }
+    catch (e) { toast(msgErro(e)); }
+    return rotear();
+  }
   if ('docCheck' in ev.target.dataset) { ev.target.checked ? selecaoDoc.add(ev.target.value) : selecaoDoc.delete(ev.target.value); return rotear(); }
   if ('docSelTodos' in ev.target.dataset) {
     const caixas = [...document.querySelectorAll('[data-doc-check]')];

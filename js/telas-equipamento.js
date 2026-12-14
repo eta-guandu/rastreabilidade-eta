@@ -30,6 +30,7 @@ async function telaEquip(id) {
       <button class="bt peq" data-acao="dados">Editar dados</button>
       ${e.posicao_id && e.instalacao_data_estimada ? `<button class="bt peq" data-acao="data">Informar data real de instalação</button>` : ''}
       ${e.posicao_id ? `<button class="bt peq per" data-acao="retirar">Retirar da posição</button>` : ''}
+      ${admin() ? `<button class="bt peq per" data-acao="apagar" title="Só administrador — remove o cadastro de vez, sem passar por 'baixado'">🗑 Apagar cadastro</button>` : ''}
     </div>
     <div class="linha" style="margin:-4px 0 14px">
       <button class="bt pri peq" data-acao="ocorrencia">⚠ Registrar ocorrência</button>
@@ -182,6 +183,30 @@ function acoesEquip(acao, e) {
           p_responsavel: f.get('responsavel').trim(), p_data: dataParaTs(f.get('data')), p_novo_status: f.get('status') }));
         await gravarLocal(e.id, (f.get('local') || '').trim());
         invalidar(); toast('Peça retirada da posição.'); return true;
+      });
+  }
+  if (acao === 'apagar') {
+    if (!admin()) return;
+    const temHistorico = !!e.posicao_id || (e.total_ocorrencias || 0) > 0;
+    const aviso = temHistorico
+      ? `Atenção: ${esc(e.tag_rastreio)} tem histórico real (instalação e/ou ocorrência registrada). Apagar remove TUDO isso junto — instalações, ocorrências, anexos e substituições ligadas a essa peça. Não pode ser desfeito e não fica guardado em lugar nenhum depois.`
+      : `${esc(e.tag_rastreio)} não tem instalação nem ocorrência registrada ainda. Apagar remove o cadastro por completo (e qualquer anexo ligado a ele). Não pode ser desfeito.`;
+    modal('Apagar cadastro — ' + e.tag_rastreio, `
+      <div class="info" style="border-color:#dc2626;background:#fef2f2">${aviso}</div>
+      <div data-erro></div>
+      <div class="campo"><label>Pra confirmar, digite a TAG (<span class="mono">${esc(e.tag_rastreio)}</span>)</label><input name="confirma" required autocomplete="off"></div>`,
+      'Apagar definitivamente', async (form, erro) => {
+        const f = new FormData(form);
+        if (f.get('confirma').trim().toUpperCase() !== e.tag_rastreio.toUpperCase()) return erro('Digite exatamente a TAG pra confirmar.');
+        const r = await q(sb.rpc('apagar_equipamento', { p_equipamento_id: e.id }));
+        const partes = [];
+        if (r.instalacoes) partes.push(r.instalacoes + ' instalação(ões)');
+        if (r.ocorrencias) partes.push(r.ocorrencias + ' ocorrência(s)');
+        if (r.anexos) partes.push(r.anexos + ' anexo(s)');
+        if (r.substituicoes) partes.push(r.substituicoes + ' substituição(ões)');
+        toast(`${r.tag_rastreio} apagado.` + (partes.length ? ' Também removeu: ' + partes.join(', ') + '.' : ''));
+        location.hash = '#/estoque';
+        return true;
       });
   }
 }

@@ -196,8 +196,16 @@ async function telaPainel() {
       <div class="grafico-card"><h3>Progresso por galeria</h3>${barrasGalerias}</div>
       ${colunasOcorrencias ? `<div class="grafico-card"><h3>Ocorrências nos últimos 6 meses</h3>${colunasOcorrencias}</div>` : ''}
     </div>
-    <div class="linha"><h2>Galerias</h2><span class="esp"></span><a class="bt peq" href="#/mapa">🗺️ Mapa da obra</a></div>
-    <div class="grade">${galerias.map(g => {
+    <div class="linha"><h2>${obraFlatUnidade() ? rotuloUnidade(true) : 'Galerias'}</h2><span class="esp"></span><a class="bt peq" href="#/mapa">🗺️ Mapa da obra</a></div>
+    <div class="grade">${obraFlatUnidade()
+      ? [...new Set(pos.map(p => p.filtro_numero))].sort((a,b) => a - b).map(n => {
+          const pf = pos.filter(p => p.filtro_numero === n); const rf = resumoPos(pf);
+          const g = pf[0].galeria;
+          return `<a class="bloco" href="#/f/${esc(g)}/${n}"><div class="t">${esc(rotuloUnidade(false))} ${String(n).padStart(2,'0')}</div>
+            <div class="m">${rf.inst} de ${rf.prev} peças · ${rf.pct}%</div>${barra(rf.pct)}
+            <div class="tags">${rf.defeito ? `<span class="tg bad">${rf.defeito} com defeito</span>` : ''}${rf.semSn ? `<span class="tg warn">${rf.semSn} sem SN</span>` : ''}</div></a>`;
+        }).join('')
+      : galerias.map(g => {
       const rg = resumoPos(pos.filter(p => p.galeria === g));
       return `<a class="bloco" href="#/g/${esc(g)}"><div class="t">Galeria ${esc(g)}</div>
         <div class="m">${rg.inst} de ${rg.prev} peças · ${rg.pct}%</div>${barra(rg.pct)}

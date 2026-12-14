@@ -165,8 +165,8 @@ async function telaRelatorio() {
       <div class="sub">Escolha os filtros; o PDF e o Excel saem exatamente com o que está na tela.</div>
       <div class="filtros-rel">
         ${sel('modo', 'Relatório por', [['posicao','Posição (conjunto)'],['equipamento','Equipamento (peça)'],['ocorrencia','Ocorrência'],['documentacao','Documentação técnica (FD/Databook)']])}
-        ${sel('g', 'Galeria', [['','Todas'], ...galerias.map(g => [g, 'Galeria ' + g])])}
-        ${sel('f', 'Filtro', [['','Todos'], ...filtrosN.map(n => [String(n), (pr.g || 'Filtro ') + String(n).padStart(2,'0')])])}
+        ${obraFlatUnidade() ? '' : sel('g', 'Galeria', [['','Todas'], ...galerias.map(g => [g, 'Galeria ' + g])])}
+        ${sel('f', rotuloUnidade(false), [['','Todos'], ...filtrosN.map(n => [String(n), obraFlatUnidade() ? (rotuloUnidade(false) + ' ' + String(n).padStart(2,'0')) : (pr.g || 'Filtro ') + String(n).padStart(2,'0')])])}
         ${pr.modo === 'ocorrencia' ? sel('toc', 'Tipo de ocorrência', [['','Todos'], ...tiposOc.map(t => [t.codigo, t.nome])]) : ''}
         ${pr.modo === 'ocorrencia' ? sel('soc', 'Situação da ocorrência', [['','Todas'], ['abertas','Abertas / em andamento'], ['encerradas','Encerradas']]) : ''}
         ${sel('tipo', pr.modo === 'ocorrencia' ? 'Tipo de peça' : 'Tipo', [['','Todos'], ...S.ref.tipos.map(t => [t.codigo, t.nome])])}

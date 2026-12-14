@@ -41,3 +41,15 @@ const DEFEITO = ['COM_DEFEITO','AGUARDANDO_MANUTENCAO'];
    no painel e nas posições, para o olho reconhecer o tipo mais rápido. */
 const TIPO_COR = { VALVULA:'#1d4ed8', ATUADOR:'#9333ea', REDUTOR:'#0d9488', SOPRADOR:'#ca8a04', OUTRO:'#64748b' };
 const TIPO_ICONE = { VALVULA:'⬡', ATUADOR:'⚙', REDUTOR:'◈', SOPRADOR:'◉', OUTRO:'▪' };
+
+/* Algumas obras não usam o modelo "galeria com vários filtros" (ex.: a obra
+   usa decantadores soltos, sem agrupamento por galeria). Para essas, a
+   galeria vira só um contêiner técnico no banco e a tela mostra direto a
+   unidade (ex.: "Decantador"), sem o nível de galeria. Chave = código da obra. */
+const ROTULOS_UNIDADE_OBRA = { '1344': { singular:'Decantador', plural:'Decantadores' } };
+function rotuloUnidade(plural) {
+  const r = ROTULOS_UNIDADE_OBRA[S.obraAtual?.codigo];
+  if (r) return plural ? r.plural : r.singular;
+  return plural ? 'Filtros' : 'Filtro';
+}
+function obraFlatUnidade() { return !!ROTULOS_UNIDADE_OBRA[S.obraAtual?.codigo]; }

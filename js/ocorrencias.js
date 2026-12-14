@@ -160,7 +160,7 @@ async function telaOcorrencias() {
   if (g) qb = qb.eq('galeria', g); if (tipo) qb = qb.eq('categoria', tipo);
   const [listaTudo, tipos] = await Promise.all([q(qb.order('data_ocorrencia', { ascending:false }).limit(300)), tiposOcorrencia()]);
   const pos = await carregarPosicoes(); const galerias = [...new Set(pos.filter(p => p.galeria).map(p => p.galeria))];
-  const lista = ocsDaObra(listaTudo); // ocorrência de peça em estoque (sem galeria) aparece em qualquer obra
+  const lista = ocsDaObra(listaTudo); // peça em estoque (sem galeria) só aparece na obra dona do estoque (ou em todas, se sem dono definido)
   const link = (k, v) => { const x = new URLSearchParams({ sit, g, tipo }); x.set(k, v); [...x.keys()].forEach(c => { if (!x.get(c)) x.delete(c); }); return '#/ocorrencias?' + x; };
   return moldura('ocorrencias', `
     <h1>Ocorrências</h1><div class="sub">Para registrar uma ocorrência, abra a peça (pelos Filtros ou pela Busca) e use <b>Registrar ocorrência</b>.</div>

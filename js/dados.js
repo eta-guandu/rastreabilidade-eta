@@ -116,7 +116,10 @@ function equipDaObra(eq) {
   const g = galeriasDaObra();
   return (eq || []).filter(e => e.posicao_id ? g.has(e.galeria) : (!e.obra_estoque || e.obra_estoque === S.obraAtual?.codigo));
 }
-function ocsDaObra(ocs) { const g = galeriasDaObra(); return (ocs || []).filter(o => !o.galeria || g.has(o.galeria)); }
+function ocsDaObra(ocs) {
+  const g = galeriasDaObra();
+  return (ocs || []).filter(o => o.galeria ? g.has(o.galeria) : (!o.obra_estoque || o.obra_estoque === S.obraAtual?.codigo));
+}
 
 /* ---------- cálculos ---------- */
 function resumoPos(lista) {

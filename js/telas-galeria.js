@@ -171,7 +171,7 @@ function cardPosicaoGrupo(grupo) {
     <div class="rod">
       ${pendentesTotal ? `<span class="sub">Falta: ${esc(faltam)}</span>` : '<span class="tg ok">Conjunto completo</span>'}
       <span class="esp"></span>
-      ${pode() ? grupo.filter(p => p.tipos_pendentes.length).map(p => `<button class="bt pri peq" data-registrar="${p.posicao_id}">+ Registrar ${rotuloSub(p)}</button>`).join('') : ''}
+      ${pode() ? grupo.filter(p => p.tipos_pendentes.length).map(p => `<button class="bt pri peq" data-registrar="${p.posicao_id}">+ Reg. ${rotuloSub(p) === 'automatizada' ? 'Aut.' : 'Man.'}</button>`).join('') : ''}
     </div></div>`;
 }
 

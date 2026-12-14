@@ -72,7 +72,7 @@ async function carregarPosicoes(forcar) {
   try {
     S.posicoes = await buscarTodos(() => sb.from('vw_posicoes').select('*')
       .eq('obra', S.obraAtual.codigo)
-      .order('galeria', { ascending:true }).order('filtro_numero', { ascending:true }).order('item', { ascending:true }));
+      .order('galeria', { ascending:true }).order('filtro_numero', { ascending:true }).order('item', { ascending:true }).order('codigo', { ascending:true }));
     salvarCacheOffline();
   } catch (e) {
     const cache = semConexao(e) && carregarCacheOffline();

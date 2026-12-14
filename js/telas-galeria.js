@@ -62,6 +62,18 @@ async function telaGaleria(g) {
     }).join('') || `<div class="vazio">Nenhum ${unidade.toLowerCase()} nesta ${flat ? 'obra' : 'galeria'}.</div>`}</div>`);
 }
 
+/* Agrupa posições consecutivas (já ordenadas por item) que compartilham o mesmo
+   número de item — hoje só acontece nos decantadores (válvula automatizada +
+   válvula manual da mesma posição física). */
+function agruparPorItem(lista) {
+  const grupos = [];
+  for (const p of lista) {
+    const ultimo = grupos[grupos.length - 1];
+    if (ultimo && ultimo[0].item === p.item) ultimo.push(p); else grupos.push([p]);
+  }
+  return grupos;
+}
+
 /* ---------- filtro (8 posições) ---------- */
 async function telaFiltro(g, n) {
   const pos = await carregarPosicoes();
@@ -99,26 +111,28 @@ async function telaFiltro(g, n) {
         <div class="sub">${esc(S.obraAtual?.nome || '')} · ${rf.inst} de ${rf.prev} peças instaladas (${rf.pct}%)${rf.docPend ? ` · ${rf.docPend} sem doc. técnica` : ''}</div></div>
       <div class="meta">Emitido em ${fmtDH(new Date().toISOString())}<br>por ${esc(emitidoPor())}</div>
     </div>
-    <div class="posicoes" style="margin-top:14px">${ordenadas.map(cardPosicao).join('')}</div>`);
+    <div class="posicoes" style="margin-top:14px">${agruparPorItem(ordenadas).map(cardPosicaoGrupo).join('')}</div>`);
 }
 
+function linhaPeca(p, t, rotuloOverride) {
+  const k = t.toLowerCase(); const cor = TIPO_COR[t] || TIPO_COR.OUTRO, ico = TIPO_ICONE[t] || TIPO_ICONE.OUTRO;
+  const nome = rotuloOverride || tipoNome(t);
+  if (!p[k + '_id']) return `<div class="peca vazia" style="--tc:${cor}"><span class="tp"><span class="tipo-ico">${ico}</span>${esc(nome)}</span><span class="falta">não instalado</span></div>`;
+  const sn = p[k + '_sn'];
+  const dadosExtra = [p[k + '_fabricante'], p[k + '_tag']].filter(Boolean).map(esc).join(' · ');
+  const docTipo = DOC_TECNICO_POR_TIPO[t];
+  const docStatus = docTipo ? (p[k + '_doc'] || 'pendente') : null;
+  const docBadge = docStatus && docStatus !== 'recebido'
+    ? `<span class="tg ${TAG_STATUS_DOC[docStatus]}" title="${esc(DOC_TECNICO_NOME[docTipo])}: ${esc(ROTULO_STATUS_DOC[docStatus])}">${esc(DOC_TECNICO_NOME[docTipo])}: ${esc(ROTULO_STATUS_DOC[docStatus])}</span>` : '';
+  return `<div class="peca" data-ir="#/e/${p[k + '_id']}" role="link" tabindex="0" style="--tc:${cor}">
+    <span class="tp"><span class="tipo-ico">${ico}</span>${esc(nome)}</span>
+    <span class="lin"><span class="sn">${sn ? esc(sn) : '<span class="tg warn">SN pendente</span>'}</span>${pill(p[k + '_status'])}${docBadge}</span>
+    <span class="tp"></span><span class="det">${dadosExtra}${p[k + '_modelo'] ? ' · ' + esc(p[k + '_modelo']) : ''}</span></div>`;
+}
 function cardPosicao(p) {
   const temDefeito = ['valvula','atuador','redutor'].some(k => DEFEITO.includes(p[k + '_status']));
   const cls = temDefeito ? 'alerta' : (p.tipos_pendentes.length ? 'incompleta' : 'completa');
-  const pecas = p.tipos_previstos.slice().sort((a,b) => TIPOS_ORDEM.indexOf(a) - TIPOS_ORDEM.indexOf(b)).map(t => {
-    const k = t.toLowerCase(); const cor = TIPO_COR[t] || TIPO_COR.OUTRO, ico = TIPO_ICONE[t] || TIPO_ICONE.OUTRO;
-    if (!p[k + '_id']) return `<div class="peca vazia" style="--tc:${cor}"><span class="tp"><span class="tipo-ico">${ico}</span>${esc(tipoNome(t))}</span><span class="falta">não instalado</span></div>`;
-    const sn = p[k + '_sn'];
-    const dadosExtra = [p[k + '_fabricante'], p[k + '_tag']].filter(Boolean).map(esc).join(' · ');
-    const docTipo = DOC_TECNICO_POR_TIPO[t];
-    const docStatus = docTipo ? (p[k + '_doc'] || 'pendente') : null;
-    const docBadge = docStatus && docStatus !== 'recebido'
-      ? `<span class="tg ${TAG_STATUS_DOC[docStatus]}" title="${esc(DOC_TECNICO_NOME[docTipo])}: ${esc(ROTULO_STATUS_DOC[docStatus])}">${esc(DOC_TECNICO_NOME[docTipo])}: ${esc(ROTULO_STATUS_DOC[docStatus])}</span>` : '';
-    return `<div class="peca" data-ir="#/e/${p[k + '_id']}" role="link" tabindex="0" style="--tc:${cor}">
-      <span class="tp"><span class="tipo-ico">${ico}</span>${esc(tipoNome(t))}</span>
-      <span class="lin"><span class="sn">${sn ? esc(sn) : '<span class="tg warn">SN pendente</span>'}</span>${pill(p[k + '_status'])}${docBadge}</span>
-      <span class="tp"></span><span class="det">${dadosExtra}${p[k + '_modelo'] ? ' · ' + esc(p[k + '_modelo']) : ''}</span></div>`;
-  }).join('');
+  const pecas = p.tipos_previstos.slice().sort((a,b) => TIPOS_ORDEM.indexOf(a) - TIPOS_ORDEM.indexOf(b)).map(t => linhaPeca(p, t)).join('');
   const faltam = p.tipos_pendentes.map(tipoNome).join(', ');
   return `<div class="pos ${cls}">
     <div class="cab"><span class="item">${esc(p.item ?? '•')}</span>
@@ -130,6 +144,34 @@ function cardPosicao(p) {
       ${p.tipos_pendentes.length ? `<span class="sub">Falta: ${esc(faltam)}</span>` : '<span class="tg ok">Conjunto completo</span>'}
       <span class="esp"></span>
       ${pode() && p.tipos_pendentes.length ? `<button class="bt pri peq" data-registrar="${p.posicao_id}">+ Registrar peças</button>` : ''}
+    </div></div>`;
+}
+/* Quando duas posições do banco representam a mesma posição física (ex.: válvula
+   automatizada + válvula manual de um decantador, mesmo número "item"), mostra as
+   duas juntas num card só, em vez de dois cards separados. */
+function cardPosicaoGrupo(grupo) {
+  if (grupo.length === 1) return cardPosicao(grupo[0]);
+  const rotuloSub = p => p.tipos_previstos.includes('ATUADOR') ? 'automatizada' : 'manual';
+  const temDefeito = grupo.some(p => ['valvula','atuador','redutor'].some(k => DEFEITO.includes(p[k + '_status'])));
+  const pendentesTotal = grupo.reduce((n, p) => n + p.tipos_pendentes.length, 0);
+  const cls = temDefeito ? 'alerta' : (pendentesTotal ? 'incompleta' : 'completa');
+  const ocorrAbertas = grupo.reduce((n, p) => n + (p.ocorrencias_abertas || 0), 0);
+  const pecas = grupo.map(p => p.tipos_previstos.slice().sort((a,b) => TIPOS_ORDEM.indexOf(a) - TIPOS_ORDEM.indexOf(b))
+    .map(t => linhaPeca(p, t, t === 'VALVULA' ? `${tipoNome(t)} (${rotuloSub(p)})` : tipoNome(t))).join('')).join('');
+  const faltam = grupo.filter(p => p.tipos_pendentes.length)
+    .map(p => p.tipos_pendentes.map(tipoNome).join('/') + ` (${rotuloSub(p)})`).join(', ');
+  const nomeBase = grupo[0].descricao.replace(/\s*\(válvula (automatizada|manual)\)\s*$/i, '');
+  const locs = grupo.map(p => p.tag_local).join(' / ');
+  return `<div class="pos ${cls}">
+    <div class="cab"><span class="item">${esc(grupo[0].item ?? '•')}</span>
+      <div style="flex:1;min-width:0"><div class="nome">${esc(nomeBase)}</div>
+      <div class="loc">${esc(locs)}${grupo[0].tag_consorcio ? ' · CEDAE: ' + esc(grupo[0].tag_consorcio) : ''}</div></div>
+      ${ocorrAbertas > 0 ? `<span class="tg bad">${ocorrAbertas} ocorr.</span>` : ''}</div>
+    ${pecas}
+    <div class="rod">
+      ${pendentesTotal ? `<span class="sub">Falta: ${esc(faltam)}</span>` : '<span class="tg ok">Conjunto completo</span>'}
+      <span class="esp"></span>
+      ${pode() ? grupo.filter(p => p.tipos_pendentes.length).map(p => `<button class="bt pri peq" data-registrar="${p.posicao_id}">+ Registrar ${rotuloSub(p)}</button>`).join('') : ''}
     </div></div>`;
 }
 

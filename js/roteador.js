@@ -45,7 +45,7 @@ async function rotear() {
 }
 
 document.addEventListener('click', async ev => {
-  const t = ev.target.closest('[data-ir],[data-registrar],[data-acao],[data-chip],[data-receber],[data-senha],[data-sair],[data-pdf],[data-csv],[data-assin-padrao],[data-nome],[data-oc-foto],[data-oc-encerrar],[data-oc-data],[data-backup],[data-novo-tipo],[data-novo-modelo],[data-conferir],[data-importar-massa],[data-doc-chip],[data-doc-marcar],[data-doc-cobranca],[data-doc-nota],[data-export-indicadores],[data-imp-cancelar],[data-imp-aplicar]');
+  const t = ev.target.closest('[data-ir],[data-registrar],[data-acao],[data-chip],[data-receber],[data-senha],[data-sair],[data-pdf],[data-csv],[data-assin-padrao],[data-nome],[data-oc-foto],[data-oc-encerrar],[data-oc-data],[data-backup],[data-novo-tipo],[data-novo-modelo],[data-conferir],[data-importar-massa],[data-doc-chip],[data-doc-marcar],[data-doc-cobranca],[data-doc-nota],[data-doc-sharepoint],[data-doc-sharepoint-lote],[data-export-indicadores],[data-imp-cancelar],[data-imp-aplicar]');
   if (!t) return;
   if ('pdf' in t.dataset) return window.print();
   if ('exportIndicadores' in t.dataset) return exportarIndicadoresPNG();
@@ -61,6 +61,8 @@ document.addEventListener('click', async ev => {
   if (t.dataset.conferir) { const [cg, cn] = t.dataset.conferir.split('|'); return abrirConferencia(cg, cn); }
   if (t.dataset.docChip) { const [k, v] = t.dataset.docChip.split('|'); filtroDoc[k] = v || ''; return rotear(); }
   if ('docMarcar' in t.dataset) return abrirMarcarDocTecnico([...selecaoDoc]);
+  if (t.dataset.docSharepoint) return alternarSharepoint(t.dataset.docSharepoint);
+  if ('docSharepointLote' in t.dataset) return marcarSharepoint([...selecaoDoc]);
   if (t.dataset.docNota) {
     const [fabricante, docTipo] = t.dataset.docNota.split('|');
     const notas = await carregarDocNotas();

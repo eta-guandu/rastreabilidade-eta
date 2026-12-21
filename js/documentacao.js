@@ -8,7 +8,7 @@
    Nota fixa + data da última cobrança por fabricante+documento: tabela doc_tecnico_notas
    (não é por peça — é o "o que falta, de modo geral, desse fabricante pra esse documento"). */
 
-let filtroDoc = { status:'pendente', doc:'', fab:'' };
+let filtroDoc = { status:'pendente', doc:'', fab:'', sharepoint:'' };
 let selecaoDoc = new Set();
 
 const ROTULO_STATUS_DOC = { pendente:'Pendente', parcial:'Parcial', recebido:'Recebido' };
@@ -26,6 +26,8 @@ async function telaDocumentacao() {
   if (filtroDoc.status) lista = lista.filter(e => (e.doc_tecnico_status || 'pendente') === filtroDoc.status);
   if (filtroDoc.doc) lista = lista.filter(e => DOC_TECNICO_POR_TIPO[e.tipo_codigo] === filtroDoc.doc);
   if (filtroDoc.fab) lista = lista.filter(e => e.fabricante === filtroDoc.fab);
+  if (filtroDoc.sharepoint === 'falta') lista = lista.filter(e => (e.doc_tecnico_status || 'pendente') !== 'pendente' && !e.doc_tecnico_sharepoint_em);
+  if (filtroDoc.sharepoint === 'feito') lista = lista.filter(e => !!e.doc_tecnico_sharepoint_em);
 
   // tira da seleção qualquer peça que saiu da lista visível com o filtro atual
   const idsVisiveis = new Set(lista.map(e => e.id));
@@ -42,12 +44,14 @@ async function telaDocumentacao() {
   });
   const totalPendentes = alvo.filter(e => (e.doc_tecnico_status || 'pendente') === 'pendente').length;
   const totalParciais = alvo.filter(e => e.doc_tecnico_status === 'parcial').length;
+  const totalFaltaSharepoint = alvo.filter(e => (e.doc_tecnico_status || 'pendente') !== 'pendente' && !e.doc_tecnico_sharepoint_em).length;
 
   return moldura('documentacao', `
     <div class="linha"><h1>Documentação técnica</h1><span class="esp"></span>
+      ${pode() && selecaoDoc.size ? `<button class="bt" data-doc-sharepoint-lote>📁 Marcar no SharePoint (${selecaoDoc.size})</button>` : ''}
       ${pode() && selecaoDoc.size ? `<button class="bt pri" data-doc-marcar>Marcar status (${selecaoDoc.size})</button>` : ''}
     </div>
-    <div class="sub">FD (Ficha de Dados) para atuadores e redutores · Databook para válvulas. O arquivo em si fica no SharePoint — aqui é só o controle de quem já entregou. ${totalPendentes} pendente(s) e ${totalParciais} parcial(is) no total.</div>
+    <div class="sub">FD (Ficha de Dados) para atuadores e redutores · Databook para válvulas. O arquivo em si fica no SharePoint — aqui é só o controle de quem já entregou e de quem já foi lançado lá. ${totalPendentes} pendente(s), ${totalParciais} parcial(is) e ${totalFaltaSharepoint} recebida(s)/parcial(is) ainda sem lançar no SharePoint.</div>
     <div class="chips">
       <button class="chip ${filtroDoc.status === 'pendente' ? 'on' : ''}" data-doc-chip="status|pendente">Pendentes</button>
       <button class="chip ${filtroDoc.status === 'parcial' ? 'on' : ''}" data-doc-chip="status|parcial">Parciais</button>
@@ -62,6 +66,11 @@ async function telaDocumentacao() {
     <div class="chips">
       <button class="chip ${filtroDoc.fab === '' ? 'on' : ''}" data-doc-chip="fab|">Todos os fabricantes</button>
       ${fabricantes.map(f => `<button class="chip ${filtroDoc.fab === f ? 'on' : ''}" data-doc-chip="fab|${esc(f)}">${esc(f)}</button>`).join('')}
+    </div>
+    <div class="chips">
+      <button class="chip ${filtroDoc.sharepoint === '' ? 'on' : ''}" data-doc-chip="sharepoint|">SharePoint: todos</button>
+      <button class="chip ${filtroDoc.sharepoint === 'falta' ? 'on' : ''}" data-doc-chip="sharepoint|falta">Falta subir no SharePoint</button>
+      <button class="chip ${filtroDoc.sharepoint === 'feito' ? 'on' : ''}" data-doc-chip="sharepoint|feito">Já no SharePoint</button>
     </div>
     ${pode() && lista.length ? `<label class="chk" style="margin-top:10px"><input type="checkbox" data-doc-sel-todos ${todosSelecionados ? 'checked' : ''}> Selecionar todas as peças visíveis (${lista.length})</label>` : ''}
     ${lista.length ? Object.keys(porGrupo).sort().map(chave => {
@@ -86,12 +95,16 @@ function linhaDoc(e) {
   const doc = DOC_TECNICO_POR_TIPO[e.tipo_codigo];
   const status = e.doc_tecnico_status || 'pendente';
   const marcado = `<span class="tg ${TAG_STATUS_DOC[status]}">${ROTULO_STATUS_DOC[status]}${e.doc_tecnico_recebido_em ? ' ' + fmtD(e.doc_tecnico_recebido_em) : ''}</span>`;
+  const sp = e.doc_tecnico_sharepoint_em;
+  const tagSp = pode()
+    ? `<button type="button" class="tg ${sp ? 'ok' : 'warn'}" style="cursor:pointer;border:none" data-doc-sharepoint="${e.id}" title="${sp ? 'Lançado no SharePoint em ' + fmtD(sp) + ' — clique pra desmarcar' : 'Clique quando esse documento já estiver lançado no SharePoint'}">📁 ${sp ? fmtD(sp) : 'lançar'}</button>`
+    : (sp ? `<span class="tg ok">📁 ${fmtD(sp)}</span>` : (status !== 'pendente' ? '<span class="tg warn">📁 falta subir</span>' : ''));
   return `<label class="li">
     ${pode() ? `<input type="checkbox" data-doc-check value="${e.id}" ${selecaoDoc.has(e.id) ? 'checked' : ''}>` : ''}
     <div style="min-width:0;flex:1">
       <div><b class="mono">${esc(e.tag_rastreio)}</b> · ${esc(tipoNome(e.tipo_codigo))} · <span class="tg">${esc(DOC_TECNICO_NOME[doc])}</span></div>
       <div class="sub">SN ${e.numero_serie ? `<b class="mono">${esc(e.numero_serie)}</b>` : '<span class="tg warn">pendente</span>'} · ${e.tag_local ? esc(e.tag_local) : 'Fora de posição'}${e.doc_tecnico_obs ? ' · ' + esc(e.doc_tecnico_obs) : ''}</div>
-    </div>${marcado}
+    </div>${marcado}${tagSp}
   </label>`;
 }
 
@@ -142,6 +155,25 @@ async function marcarDocTecnico(ids, status, obs) {
   }).in('id', ids).select('id'));
   selecaoDoc.clear(); invalidar();
   toast(`${ids.length} peça(s) marcada(s) como ${ROTULO_STATUS_DOC[status].toLowerCase()}.`);
+  rotear();
+}
+
+/* ---------- lançado no SharePoint (independente do status de recebimento) ---------- */
+async function alternarSharepoint(id) {
+  const eqTudo = equipDaObra(await carregarEquip());
+  const e = eqTudo.find(x => x.id === id);
+  const novo = e?.doc_tecnico_sharepoint_em ? null : hoje();
+  await q(sb.from('equipamentos').update({ doc_tecnico_sharepoint_em: novo }).eq('id', id).select('id'));
+  invalidar();
+  toast(novo ? 'Marcado como lançado no SharePoint.' : 'Desmarcado.');
+  rotear();
+}
+
+async function marcarSharepoint(ids) {
+  if (!ids.length) return;
+  await q(sb.from('equipamentos').update({ doc_tecnico_sharepoint_em: hoje() }).in('id', ids).select('id'));
+  selecaoDoc.clear(); invalidar();
+  toast(`${ids.length} peça(s) marcada(s) como lançada(s) no SharePoint.`);
   rotear();
 }
 

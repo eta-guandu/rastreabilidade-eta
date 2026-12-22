@@ -125,8 +125,9 @@ function linhaPeca(p, t, rotuloOverride) {
   const docBadge = docStatus && docStatus !== 'recebido'
     ? `<span class="tg ${TAG_STATUS_DOC[docStatus]}" title="${esc(DOC_TECNICO_NOME[docTipo])}: ${esc(ROTULO_STATUS_DOC[docStatus])}">${esc(DOC_TECNICO_NOME[docTipo])}: ${esc(ROTULO_STATUS_DOC[docStatus])}</span>` : '';
   const sp = p[k + '_doc_sharepoint'];
-  const tagSp = docTipo && pode()
-    ? `<button type="button" class="tg ${sp ? 'ok' : 'warn'}" style="cursor:pointer;border:none" data-doc-sharepoint="${p[k + '_id']}" title="${sp ? 'Lançado no SharePoint em ' + fmtD(sp) + ' — clique pra desmarcar' : 'Clique quando esse documento já estiver lançado no SharePoint'}">📁 ${sp ? fmtD(sp) : 'lançar'}</button>` : '';
+  // Discreto: só o admin vê, sem texto "lançar", some da tela depois de marcado (e nunca aparece no PDF/impressão).
+  const tagSp = docTipo && admin() && !sp
+    ? `<button type="button" class="nao-imprimir" style="cursor:pointer;border:none;background:none;padding:0 2px;opacity:.35;font-size:11px;vertical-align:middle" data-doc-sharepoint="${p[k + '_id']}" title="Marcar que já foi lançado no SharePoint (só você vê isso)">📁</button>` : '';
   return `<div class="peca" data-ir="#/e/${p[k + '_id']}" role="link" tabindex="0" style="--tc:${cor}">
     <span class="tp"><span class="tipo-ico">${ico}</span>${esc(nome)}</span>
     <span class="lin"><span class="sn">${sn ? esc(sn) : '<span class="tg warn">SN pendente</span>'}</span>${pill(p[k + '_status'])}${docBadge}${tagSp}</span>

@@ -124,9 +124,12 @@ function linhaPeca(p, t, rotuloOverride) {
   const docStatus = docTipo ? (p[k + '_doc'] || 'pendente') : null;
   const docBadge = docStatus && docStatus !== 'recebido'
     ? `<span class="tg ${TAG_STATUS_DOC[docStatus]}" title="${esc(DOC_TECNICO_NOME[docTipo])}: ${esc(ROTULO_STATUS_DOC[docStatus])}">${esc(DOC_TECNICO_NOME[docTipo])}: ${esc(ROTULO_STATUS_DOC[docStatus])}</span>` : '';
+  const sp = p[k + '_doc_sharepoint'];
+  const tagSp = docTipo && pode()
+    ? `<button type="button" class="tg ${sp ? 'ok' : 'warn'}" style="cursor:pointer;border:none" data-doc-sharepoint="${p[k + '_id']}" title="${sp ? 'Lançado no SharePoint em ' + fmtD(sp) + ' — clique pra desmarcar' : 'Clique quando esse documento já estiver lançado no SharePoint'}">📁 ${sp ? fmtD(sp) : 'lançar'}</button>` : '';
   return `<div class="peca" data-ir="#/e/${p[k + '_id']}" role="link" tabindex="0" style="--tc:${cor}">
     <span class="tp"><span class="tipo-ico">${ico}</span>${esc(nome)}</span>
-    <span class="lin"><span class="sn">${sn ? esc(sn) : '<span class="tg warn">SN pendente</span>'}</span>${pill(p[k + '_status'])}${docBadge}</span>
+    <span class="lin"><span class="sn">${sn ? esc(sn) : '<span class="tg warn">SN pendente</span>'}</span>${pill(p[k + '_status'])}${docBadge}${tagSp}</span>
     <span class="tp"></span><span class="det">${dadosExtra}${p[k + '_modelo'] ? ' · ' + esc(p[k + '_modelo']) : ''}</span></div>`;
 }
 function cardPosicao(p) {

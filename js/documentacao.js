@@ -8,7 +8,7 @@
    Nota fixa + data da última cobrança por fabricante+documento: tabela doc_tecnico_notas
    (não é por peça — é o "o que falta, de modo geral, desse fabricante pra esse documento"). */
 
-let filtroDoc = { status:'pendente', doc:'', fab:'', sharepoint:'' };
+let filtroDoc = { status:'pendente', doc:'', fab:'', sharepoint:'', busca:'' };
 let selecaoDoc = new Set();
 
 const ROTULO_STATUS_DOC = { pendente:'Pendente', parcial:'Parcial', recebido:'Recebido' };
@@ -72,12 +72,17 @@ async function telaDocumentacao() {
       <button class="chip ${filtroDoc.sharepoint === 'falta' ? 'on' : ''}" data-doc-chip="sharepoint|falta">Falta subir no SharePoint</button>
       <button class="chip ${filtroDoc.sharepoint === 'feito' ? 'on' : ''}" data-doc-chip="sharepoint|feito">Já no SharePoint</button>
     </div>
+    <div class="campo" style="margin-top:10px;max-width:360px">
+      <input type="search" data-doc-busca value="${esc(filtroDoc.busca)}" placeholder="⌕ Buscar por tag, SN ou posição…">
+    </div>
     ${pode() && lista.length ? `<label class="chk" style="margin-top:10px"><input type="checkbox" data-doc-sel-todos ${todosSelecionados ? 'checked' : ''}> Selecionar todas as peças visíveis (${lista.length})</label>` : ''}
+    <div data-doc-grupos>
     ${lista.length ? Object.keys(porGrupo).sort().map(chave => {
       const grp = porGrupo[chave];
       const pend = grp.itens.filter(e => (e.doc_tecnico_status || 'pendente') !== 'recebido');
       const nota = notas[chave];
-      return `<div class="linha" style="margin-top:18px;align-items:flex-start"><h2 style="margin:0">${esc(grp.fabricante)} · ${esc(DOC_TECNICO_NOME[grp.doc])} · ${grp.itens.length} peça(s)</h2><span class="esp"></span>
+      return `<div class="grupo-doc" data-grupo-doc style="margin-top:18px">
+        <div class="linha" style="align-items:flex-start"><h2 style="margin:0">${esc(grp.fabricante)} · ${esc(DOC_TECNICO_NOME[grp.doc])} · ${grp.itens.length} peça(s)</h2><span class="esp"></span>
         <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
           ${pode() ? `<button class="bt peq" data-doc-nota="${esc(grp.fabricante)}|${esc(grp.doc)}">${nota?.nota ? 'Editar nota' : 'Anotar o que falta'}</button>` : ''}
           ${pend.length && pode() ? `<button class="bt peq" data-doc-cobranca="${esc(grp.fabricante)}|${esc(grp.doc)}">Gerar cobrança (${pend.length} pendente${pend.length > 1 ? 's' : ''})</button>` : ''}
@@ -86,8 +91,11 @@ async function telaDocumentacao() {
           ${nota?.nota ? esc(nota.nota) : '<i>Sem nota registrada.</i>'}
           ${nota?.ultima_cobranca_em ? `<br>Última cobrança enviada: ${fmtD(nota.ultima_cobranca_em)}` : ''}
         </div>` : ''}
-        <div class="lista">${grp.itens.map(linhaDoc).join('')}</div>`;
+        <div class="lista">${grp.itens.map(linhaDoc).join('')}</div>
+      </div>`;
     }).join('') : '<div class="lista" style="margin-top:14px"><div class="vazio">Nenhuma peça encontrada com esse filtro.</div></div>'}
+    <div class="vazio hide" data-doc-busca-vazio style="margin-top:14px">Nenhuma peça encontrada pra essa busca.</div>
+    </div>
   `);
 }
 
@@ -99,7 +107,8 @@ function linhaDoc(e) {
   const tagSp = pode()
     ? `<button type="button" class="tg ${sp ? 'ok' : 'warn'}" style="cursor:pointer;border:none" data-doc-sharepoint="${e.id}" title="${sp ? 'Lançado no SharePoint em ' + fmtD(sp) + ' — clique pra desmarcar' : 'Clique quando esse documento já estiver lançado no SharePoint'}">📁 ${sp ? fmtD(sp) : 'lançar'}</button>`
     : (sp ? `<span class="tg ok">📁 ${fmtD(sp)}</span>` : (status !== 'pendente' ? '<span class="tg warn">📁 falta subir</span>' : ''));
-  return `<label class="li">
+  const busca = [e.tag_rastreio, e.numero_serie, e.tag_local, e.fabricante].filter(Boolean).join(' ').toLowerCase();
+  return `<label class="li" data-busca="${esc(busca)}">
     ${pode() ? `<input type="checkbox" data-doc-check value="${e.id}" ${selecaoDoc.has(e.id) ? 'checked' : ''}>` : ''}
     <div style="min-width:0;flex:1">
       <div><b class="mono">${esc(e.tag_rastreio)}</b> · ${esc(tipoNome(e.tipo_codigo))} · <span class="tg">${esc(DOC_TECNICO_NOME[doc])}</span></div>

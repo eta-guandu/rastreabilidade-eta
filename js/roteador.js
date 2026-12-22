@@ -107,6 +107,25 @@ document.addEventListener('click', async ev => {
 });
 document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.dataset?.ir) location.hash = ev.target.dataset.ir; });
 document.addEventListener('input', ev => {
+  if (ev.target.matches('[data-doc-busca]')) {
+    filtroDoc.busca = ev.target.value;
+    const termo = ev.target.value.trim().toLowerCase();
+    const wrap = document.querySelector('[data-doc-grupos]'); if (!wrap) return;
+    let algumVisivel = false;
+    wrap.querySelectorAll('[data-grupo-doc]').forEach(grp => {
+      let algumNoGrupo = false;
+      grp.querySelectorAll('.li[data-busca]').forEach(li => {
+        const ok = !termo || li.dataset.busca.includes(termo);
+        li.classList.toggle('hide', !ok);
+        if (ok) algumNoGrupo = true;
+      });
+      grp.classList.toggle('hide', !algumNoGrupo);
+      if (algumNoGrupo) algumVisivel = true;
+    });
+    const semResultado = wrap.querySelector('[data-doc-busca-vazio]');
+    if (semResultado) semResultado.classList.toggle('hide', !termo || algumVisivel);
+    return;
+  }
   if (ev.target.matches('[data-emitido]')) {
     try { localStorage.setItem('rastreio_emitido_por', ev.target.value); } catch (e) {}
     const el = document.querySelector('[data-emitido-pdf]'); if (el) el.textContent = emitidoPor();
